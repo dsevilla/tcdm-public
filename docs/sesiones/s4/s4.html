@@ -8747,7 +8747,7 @@ es el que escribe S2: vuelve a esa sesión.</p>
 
 <span class="c1"># El mismo filesystem de hdfs-native que en S2 y S3.</span>
 <span class="n">hdfs</span><span class="p">:</span> <span class="n">AbstractFileSystem</span> <span class="o">=</span> <span class="n">fsspec</span><span class="o">.</span><span class="n">filesystem</span><span class="p">(</span><span class="s2">"hdfs"</span><span class="p">,</span> <span class="n">host</span><span class="o">=</span><span class="s2">"namenode"</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="mi">9000</span><span class="p">)</span>
-<span class="c1"># Los tres DataNodes de S1: en la sección de YARN habrá un ejecutor en cada uno.</span>
+<span class="c1"># Los tres DataNodes de S1: en la sección de YARN se pide un ejecutor por cada uno.</span>
 <span class="n">DATANODES</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span>
 
 <span class="n">web_sales_files</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
@@ -11533,9 +11533,9 @@ la sesión; exportarla en una terminal de tu equipo no tiene efecto. Si la sesi�
 ya está creada hay que cerrarla antes con <code>spark.stop()</code>, porque el número de
 ejecutores se fija al crearla.</p>
 <p>Por defecto se pide <strong>un ejecutor de un núcleo por NodeManager</strong>: tres en total.
-Es una elección didáctica, no un límite del clúster: con un ejecutor por nodo
-el informe de la sección muestra a simple vista que el trabajo se reparte entre
-los DataNodes. Cada NodeManager anuncia 2 vcores, así que cabrían más, y el
+Es una elección didáctica, no un límite del clúster: si YARN coloca uno en cada
+nodo, el informe de la sección muestra a simple vista que el trabajo se reparte
+entre los DataNodes. Cada NodeManager anuncia 2 vcores, así que cabrían más, y el
 recurso que limita es la memoria: cada ejecutor ocupa 768 MiB de los 2560 MiB
 del nodo. Tampoco se fija un ejecutor por nodo: <code>spark.executor.instances=3</code> sólo
 pide tres contenedores y YARN decide dónde colocarlos.</p>
@@ -11851,7 +11851,7 @@ ejecutor que la procesó y cuántas filas tenía.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet"/><div style="box-sizing:border-box;width:100%;max-width:960px;min-height:420px;margin:20px auto;padding:34px 46px;background:#eaf2f8;color:#1f2933;border:1px solid #c9d6e1;border-top:10px solid #0c304d;border-radius:10px;font-family:Atkinson Hyperlegible,Inter,Aptos,Segoe UI,Helvetica,Arial,sans-serif;font-size:26px;line-height:1.42;text-align:left;overflow:hidden"><hr color="#0c304d" noshade="" size="8" style="display:none"/><div style="color:#0c304d;font-size:18px;font-weight:bold;letter-spacing:1px;margin-bottom:18px;text-transform:uppercase"><font color="#0c304d" style="color:inherit"><b>Pregunta guía</b></font></div><ul style="margin:18px 0 8px;padding-left:30px"><li style="margin:10px 0;list-style-position:outside">Tres hosts aparecen en el informe: ¿significa eso que el cálculo se ha repartido entre los tres DataNodes?</li><li style="margin:10px 0;list-style-position:outside">¿Qué columna del informe lo confirma o lo desmiente?</li></ul><hr color="#0c304d" noshade="" size="2" style="display:none"/></div>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet"/><div style="box-sizing:border-box;width:100%;max-width:960px;min-height:420px;margin:20px auto;padding:34px 46px;background:#eaf2f8;color:#1f2933;border:1px solid #c9d6e1;border-top:10px solid #0c304d;border-radius:10px;font-family:Atkinson Hyperlegible,Inter,Aptos,Segoe UI,Helvetica,Arial,sans-serif;font-size:26px;line-height:1.42;text-align:left;overflow:hidden"><hr color="#0c304d" noshade="" size="8" style="display:none"/><div style="color:#0c304d;font-size:18px;font-weight:bold;letter-spacing:1px;margin-bottom:18px;text-transform:uppercase"><font color="#0c304d" style="color:inherit"><b>Pregunta guía</b></font></div><ul style="margin:18px 0 8px;padding-left:30px"><li style="margin:10px 0;list-style-position:outside">Si en el informe aparecen tres hosts, ¿significa eso que el cálculo se ha repartido entre los tres DataNodes?</li><li style="margin:10px 0;list-style-position:outside">¿Qué columna del informe lo confirma o lo desmiente?</li></ul><hr color="#0c304d" noshade="" size="2" style="display:none"/></div>
 </div>
 </div>
 </div>
@@ -11899,11 +11899,36 @@ lo dice la columna <code>records</code>.</p>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Por último, extraemos del informe de particiones la lista de hosts
-distintos que han recibido alguna partición y comprobamos que al menos dos
-DataNodes remotos participan cuando los recursos lo permiten. Si sólo
-aparece uno, repite la celda del informe: con tan pocos datos el planificador puede
-concentrar el trabajo en un único nodo.</p>
+<p>Por último, extraemos del informe la lista de DataNodes que han recibido
+alguna partición. <strong>No siempre sale la misma</strong>: a veces aparecen los tres, a
+veces dos y a veces uno solo, y los tres casos son ejecuciones correctas.
+Depende de decisiones que se toman en cada ejecución:</p>
+<ul>
+<li>YARN decide en qué nodo arranca el contenedor de cada ejecutor, y puede
+poner dos o más en el mismo;</li>
+<li>Spark entrega cada tarea a un ejecutor que esté libre. Al crear la sesión
+espera hasta 60 segundos (<code>maxRegisteredResourcesWaitingTime</code>) a tener todos
+los ejecutores; en un equipo lento o muy cargado puede empezar con menos, y
+el que termina una tarea recibe la siguiente.</li>
+</ul>
+<p>Con las tres réplicas de HDFS cada DataNode tiene una copia de todos los
+bloques, así que la localidad de los datos tampoco obliga a repartir.</p>
+<p>El reparto perfecto entre los tres DataNodes pone una partición en cada uno.
+Este informe es de una ejecución del laboratorio en la que ocurrió así:</p>
+<div class="highlight"><pre><span></span>+---------+-------------+-------+
+|partition|executor_host|records|
++---------+-------------+-------+
+|        0|    datanode3| 737280|
+|        1|    datanode2| 860160|
+|        2|    datanode1| 562725|
++---------+-------------+-------+
+</pre></div>
+<p>Lo que lo hace perfecto es que ningún <code>executor_host</code> se repite, no qué
+partición va a cada nodo. Las cifras de <code>records</code> no son iguales porque el
+fichero se parte en <em>row groups</em> enteros. Si en tu informe un nodo aparece
+varias veces, el resultado de negocio es el mismo: sólo cambia dónde se ha
+calculado. Para que YARN vuelva a colocar los ejecutores hay que cerrar la
+sesión y crearla de nuevo.</p>
 </div>
 </div>
 </div>
@@ -11918,8 +11943,7 @@ concentrar el trabajo en un único nodo.</p>
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">executor_hosts</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">host</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">host</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">partition_report</span><span class="p">}</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Hosts que procesaron al menos una partición: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">executor_hosts</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Ejecutores remotos que trabajaron: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">executor_hosts</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">executor_hosts</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"Se esperan al menos dos hosts remotos distintos"</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"DataNodes que han trabajado: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">executor_hosts</span><span class="p">)</span><span class="si">}</span><span class="s2"> de </span><span class="si">{</span><span class="n">running_nodemanagers</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -11936,8 +11960,8 @@ concentrar el trabajo en un único nodo.</p>
 modo local en la sección de Spark SQL —beneficio neto, pedidos distintos y
 líneas de venta por año, comparados más arriba con un <code>assert</code>—, sólo que
 esta vez
-con las tareas repartidas entre ejecutores de, al menos, dos DataNodes
-distintos y coordinadas por un driver que vive en <code>namenode</code>.</p>
+con las tareas ejecutadas en los DataNodes y coordinadas por un driver que
+vive en <code>namenode</code>.</p>
 </div>
 </div>
 </div>
@@ -12006,7 +12030,7 @@ la muestra como <code>FINISHED</code>.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet"/><div style="box-sizing:border-box;width:100%;max-width:960px;min-height:420px;margin:20px auto;padding:34px 46px;background:#eaf2f8;color:#1f2933;border:1px solid #c9d6e1;border-top:10px solid #a54467;border-radius:10px;font-family:Atkinson Hyperlegible,Inter,Aptos,Segoe UI,Helvetica,Arial,sans-serif;font-size:26px;line-height:1.42;text-align:left;overflow:hidden"><hr color="#a54467" noshade="" size="8" style="display:none"/><div style="color:#a54467;font-size:18px;font-weight:bold;letter-spacing:1px;margin-bottom:18px;text-transform:uppercase"><font color="#a54467" style="color:inherit"><b>Recapitulación</b></font></div><h1 style="color:#0c304d;font-family:Atkinson Hyperlegible,Inter,Aptos,Segoe UI,Helvetica,Arial,sans-serif;font-size:41px;line-height:1.15;margin:0 0 22px">El trabajo ocurrió en los DataNodes</h1><ul style="margin:18px 0 8px;padding-left:30px"><li style="margin:10px 0;list-style-position:outside">Mismo programa, otro <code style="background:#eaf2f8;color:#0c304d;padding:2px 6px;border-radius:4px;font-size:0.9em">master</code>: con <code style="background:#eaf2f8;color:#0c304d;padding:2px 6px;border-radius:4px;font-size:0.9em">.master("yarn")</code> los ejecutores son contenedores en los DataNodes y el driver sigue en este kernel</li><li style="margin:10px 0;list-style-position:outside">El informe registra qué host procesó cada partición y cuántas filas tenía: al menos dos DataNodes remotos recibieron tareas</li><li style="margin:10px 0;list-style-position:outside">El número de ejecutores se derivó de los NodeManagers <code style="background:#eaf2f8;color:#0c304d;padding:2px 6px;border-radius:4px;font-size:0.9em">RUNNING</code>, no de un número elegido a mano</li><li style="margin:10px 0;list-style-position:outside">El resultado de negocio es el mismo que en local: el motor cambia, la métrica no</li></ul><hr color="#a54467" noshade="" size="2" style="display:none"/></div>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&amp;display=swap" rel="stylesheet"/><div style="box-sizing:border-box;width:100%;max-width:960px;min-height:420px;margin:20px auto;padding:34px 46px;background:#eaf2f8;color:#1f2933;border:1px solid #c9d6e1;border-top:10px solid #a54467;border-radius:10px;font-family:Atkinson Hyperlegible,Inter,Aptos,Segoe UI,Helvetica,Arial,sans-serif;font-size:26px;line-height:1.42;text-align:left;overflow:hidden"><hr color="#a54467" noshade="" size="8" style="display:none"/><div style="color:#a54467;font-size:18px;font-weight:bold;letter-spacing:1px;margin-bottom:18px;text-transform:uppercase"><font color="#a54467" style="color:inherit"><b>Recapitulación</b></font></div><h1 style="color:#0c304d;font-family:Atkinson Hyperlegible,Inter,Aptos,Segoe UI,Helvetica,Arial,sans-serif;font-size:41px;line-height:1.15;margin:0 0 22px">El trabajo ocurrió en los DataNodes</h1><ul style="margin:18px 0 8px;padding-left:30px"><li style="margin:10px 0;list-style-position:outside">Mismo programa, otro <code style="background:#eaf2f8;color:#0c304d;padding:2px 6px;border-radius:4px;font-size:0.9em">master</code>: con <code style="background:#eaf2f8;color:#0c304d;padding:2px 6px;border-radius:4px;font-size:0.9em">.master("yarn")</code> los ejecutores son contenedores en los DataNodes y el driver sigue en este kernel</li><li style="margin:10px 0;list-style-position:outside">El informe registra qué host procesó cada partición y cuántas filas tenía</li><li style="margin:10px 0;list-style-position:outside">En cuántos DataNodes cae el trabajo cambia: lo deciden YARN y Spark en cada ejecución, según los recursos y la carga</li><li style="margin:10px 0;list-style-position:outside">El número de ejecutores se derivó de los NodeManagers <code style="background:#eaf2f8;color:#0c304d;padding:2px 6px;border-radius:4px;font-size:0.9em">RUNNING</code>, no de un número elegido a mano</li><li style="margin:10px 0;list-style-position:outside">El resultado de negocio es el mismo que en local: el motor cambia, la métrica no</li></ul><hr color="#a54467" noshade="" size="2" style="display:none"/></div>
 </div>
 </div>
 </div>
@@ -12102,9 +12126,9 @@ beneficio de cada año con su ventana, y la consulta SQL comparada con
 <li>El número de particiones de un DataFrame antes y después de un
 <code>repartition</code> o un <code>coalesce</code>.</li>
 <li>La aplicación YARN completada (<code>yarn application -list -appStates ALL</code>)
-y el informe de ejecutores: al menos dos hosts distintos con alguna
-partición y las filas (<code>records</code>) de cada una, para saber si el cálculo se
-repartió de verdad.</li>
+y el informe de ejecutores: el host y las filas (<code>records</code>) de cada
+partición, para saber si el cálculo se repartió. Tienes que saber explicar
+por qué los DataNodes que aparecen pueden cambiar de una ejecución a otra.</li>
 <li>El resultado de negocio (beneficio neto por año de <code>web_sales</code>) obtenido
 en local con Spark SQL y el mismo resultado obtenido sobre YARN,
 comprobando que coinciden.</li>
@@ -12214,8 +12238,7 @@ beneficio neto total de <code>web_sales</code> por año (el de <code>ws_sold_tim
 como en la consulta local) y, además, genera un pequeño informe de
 qué host ha procesado cada partición. <code>mapPartitionsWithIndex</code> ejecuta una
 función en cada partición y permite registrar allí
-<code>socket.gethostname()</code>. Así se comprueba que YARN reparte el trabajo entre
-varios DataNodes.</p>
+<code>socket.gethostname()</code>. Así se ve en qué DataNodes ha caído el trabajo.</p>
 </div>
 </div>
 </div>
@@ -12373,8 +12396,8 @@ unos minutos. La que importa está casi al final:
 <h3 id="Leer-lo-que-ha-escrito-el-trabajo">Leer lo que ha escrito el trabajo<a class="anchor-link" href="#Leer-lo-que-ha-escrito-el-trabajo">¶</a></h3><p>El trabajo escribió en HDFS el resultado de negocio y el informe de hosts. Los
 leemos y comprobamos lo mismo que en la sección anterior: que el resultado
 coincide con el de la sesión local (<code>sales_by_year_local_rows</code>, que sólo existe
-si «Beneficio neto por año» se ejecutó en este mismo kernel) y que al menos dos
-DataNodes procesaron alguna partición.</p>
+si «Beneficio neto por año» se ejecutó en este mismo kernel) y vemos qué
+DataNodes procesaron alguna partición, que pueden ser uno, dos o los tres.</p>
 </div>
 </div>
 </div>
@@ -12467,7 +12490,6 @@ DataNodes procesaron alguna partición.</p>
 <span class="n">submit_hosts</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">report_lines</span><span class="p">}</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Hosts que procesaron al menos una partición: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">submit_hosts</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">submit_hosts</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"Se esperan al menos dos hosts remotos distintos"</span>
 </pre></div>
 </div>
 </div>
