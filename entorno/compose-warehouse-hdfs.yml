@@ -54,7 +54,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
-      start_period: 30s
+      start_period: ${TCDM_START_PERIOD:-30s}
     networks:
       hadoop-cluster:
 
@@ -75,11 +75,13 @@ services:
     volumes:
       - ./trino-hdfs/etc:/etc/trino:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:8080/v1/info"]
+      # /v1/info responde antes de que Trino admita consultas: hay que esperar
+      # a "starting":false.
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8080/v1/info | grep -q '\"starting\":false'"]
       interval: 10s
       timeout: 5s
       retries: 30
-      start_period: 30s
+      start_period: ${TCDM_START_PERIOD:-30s}
     mem_limit: 3072m
     networks:
       hadoop-cluster:
