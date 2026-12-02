@@ -8198,9 +8198,9 @@ los dejó:</p>
 <p>Si el directorio no existe, revisa S2 antes de continuar: esta sesión no
 regenera TPC-DS.</p>
 <p>El progreso y los planes se observan con <code>.show()</code>, <code>.explain()</code> y la CLI
-de <code>yarn</code>. El ResourceManager (<code>:8088</code>) y el
-Timeline Server (<code>:8188</code>), ya conocidos desde S1, siguen disponibles para
-mirar el estado de las aplicaciones YARN en el navegador. A ellos se suma
+de <code>yarn</code>. El ResourceManager (<code>:8088</code>), ya conocido desde S1, permite mirar el estado
+de las aplicaciones YARN en el navegador (el Timeline Server, si se lanzara,
+mostraría además su histórico en <code>:8188</code>). A él se suma
 la interfaz web del propio Spark (<code>:4040</code>), que se presenta en cuanto exista
 la <code>SparkSession</code>.</p>
 </div>
@@ -8391,8 +8391,8 @@ particiones de entrada, lo que obliga a un <em>shuffle</em> (<code>groupBy</code
 simulan dos ejecutores dentro del mismo proceso Python/JVM del kernel. Esta
 sesión es la que reutilizaremos en casi todas las secciones siguientes.</p>
 <p>La memoria del driver se deja deliberadamente modesta. Esta JVM comparte el
-contenedor <code>namenode</code> con el propio NameNode, el ResourceManager, el
-Timeline Server y el kernel de Jupyter (recuerda la tabla de límites de S1:
+contenedor <code>namenode</code> con el propio NameNode, el ResourceManager y
+el kernel de Jupyter (recuerda la tabla de límites de S1:
 2 vCPU y 4096 MiB para todo el contenedor). Pedir varios gigabytes de
 memoria del driver aquí dejaría sin margen a los demonios de Hadoop; para
 los volúmenes de SF3 que leeremos con <code>select</code>/<code>filter</code>/agregaciones no hace
@@ -11572,8 +11572,8 @@ compartir DataNode.</p>
 <span class="n">running_nodemanagers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"NodeManagers en estado RUNNING: </span><span class="si">{</span><span class="n">running_nodemanagers</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-<span class="k">assert</span> <span class="n">running_nodemanagers</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">,</span> <span class="p">(</span>
-    <span class="s2">"Se esperan al menos dos NodeManagers RUNNING. Comprueba los DataNodes con "</span>
+<span class="k">assert</span> <span class="n">running_nodemanagers</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">,</span> <span class="p">(</span>
+    <span class="s2">"Se espera al menos un NodeManager RUNNING. Comprueba los DataNodes con "</span>
     <span class="s2">"`make -C entorno status` en una terminal de tu equipo o en la interfaz del "</span>
     <span class="s2">"ResourceManager (http://localhost:8088); si acabas de arrancar el clúster, "</span>
     <span class="s2">"espera unos segundos y repite esta celda."</span>

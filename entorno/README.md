@@ -474,7 +474,7 @@ Los límites del clúster Hadoop están fijados en
 
 | Contenedor | Límite Docker | Recursos YARN anunciados |
 | --- | --- | --- |
-| `namenode` | 2 vCPU, 4096 MB | NameNode, ResourceManager y Timeline Server; no ejecuta NodeManager |
+| `namenode` | 2 vCPU, 4096 MB | NameNode y ResourceManager; no ejecuta NodeManager |
 | Cada `datanodeX` | 2 vCPU, 3072 MB | 2 vcores y 2560 MB para contenedores YARN |
 
 `cpus: 2.0` es un límite de uso del contenedor, no una reserva permanente de
@@ -508,12 +508,43 @@ contenedores. Si se ejecutan a la vez el warehouse (PostgreSQL, Hive
 Metastore y Trino) y RustFS, puede hacer falta asignar más memoria a Docker o
 arrancar sólo los servicios de la sesión que se esté realizando.
 
+### Clúster de un solo nodo
+
+Si el equipo tiene poca memoria, desde la raíz de la distribución, en el host:
+
+```bash
+make -C entorno hadoop-up NODOS=1
+```
+
+Arranca `namenode` y `datanode1`, con un límite conjunto de 4 vCPU y 7 GiB. Es un
+clúster degradado: HDFS sigue pidiendo tres réplicas, así que los bloques figuran
+como *under-replicated*, y Spark pide un solo executor. Las salidas con tres
+nodos, la tolerancia a fallos y el reparto entre nodos no se pueden observar.
+Si ya había tres nodos en marcha, ejecuta antes `make -C entorno down`. El
+warehouse y los demás servicios consumen la misma memoria que con tres nodos, y
+`warehouse-up` también necesita `NODOS=1`. Para no repetirlo, escribe `NODOS=1`
+en `entorno/.env`. Se vuelve a tres nodos quitándolo y ejecutando `hadoop-up`.
+
+### Timeline Server
+
+No se arranca por defecto, para ahorrar memoria en `namenode`. Para tener el
+histórico de aplicaciones YARN, en el host:
+
+```bash
+make -C entorno hadoop-up TIMELINE_SERVER=1
+```
+
+Si el contenedor ya existía con otro valor, Compose lo vuelve a crear: se
+conservan los datos HDFS y se pierde lo que sólo estaba dentro del contenedor.
+Para mantenerlo en los siguientes arranques, incluido `warehouse-up`, escribe
+`TIMELINE_SERVER=1` en `entorno/.env`.
+
 Interfaces locales:
 
 | Servicio | URL |
 | --- | --- |
 | Trino | <http://localhost:18080> |
-| YARN Timeline Server | <http://localhost:8188/applicationhistory/> |
+| YARN Timeline Server, sólo con `TIMELINE_SERVER=1` | <http://localhost:8188/applicationhistory/> |
 | Spark UI, mientras haya una aplicación | <http://localhost:4040> |
 
 Las credenciales incluidas son sólo para el laboratorio local. Cambia el

@@ -6,6 +6,12 @@
 S3_BUCKET ?= tcdm-datalake
 export S3_BUCKET
 
+# NODOS=1 arranca un clúster degradado: namenode y datanode1.
+NODOS ?= 3
+ifeq ($(NODOS),1)
+HADOOP_SERVICES := namenode datanode1
+endif
+
 HADOOP_COMPOSE := docker compose -f compose-hadoop-cluster.yml
 WAREHOUSE_COMPOSE := docker compose -f compose-warehouse-hdfs.yml
 S3_COMPOSE := docker compose -f compose-s3.yml
@@ -87,7 +93,7 @@ network:
 	docker network inspect hadoop-cluster >/dev/null 2>&1 || docker network create hadoop-cluster
 
 hadoop-up: network
-	$(HADOOP_COMPOSE) up -d
+	$(HADOOP_COMPOSE) up -d $(HADOOP_SERVICES)
 
 warehouse-up: hadoop-up
 	$(WAREHOUSE_COMPOSE) up -d --build
@@ -124,7 +130,7 @@ status:
 
 # Para los contenedores sin eliminarlos. No se pierde nada: ni los volúmenes
 # ni lo que hay dentro de cada contenedor (ficheros del directorio de trabajo
-# de Jupyter en namenode, /tmp, histórico del Timeline Server). Un `up -d`
+# de Jupyter en namenode, /tmp, registros de los demonios). Un `up -d`
 # posterior reanuda los mismos contenedores. Lo único que no vuelve solo es
 # Jupyter, que hay que lanzar de nuevo.
 stop:

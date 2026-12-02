@@ -415,8 +415,8 @@ docker logs --<span class="hljs-built_in">tail</span> 50 -f datanode2        <sp
             ┌────────────┴─────────────┐  FROM ${BASE_IMAGE}
  dsevilla/namenode-image:26-27   dsevilla/datanode-image:26-27
  NameNode, ResourceManager,      DataNode y NodeManager,
- Timeline Server, HDFS           2 vcores y 2560 MB para YARN
- formateado, entorno Python
+ HDFS formateado,                2 vcores y 2560 MB para YARN
+ entorno Python
 </code></pre>
 <ul>
 <li>Hadoop se descarga e instala <strong>una vez</strong>, en la base</li>
@@ -468,13 +468,19 @@ apt-get clean
 </foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="22" data-paginate="true" data-footer="TCDM · Curso 2026/2027 · Docker y Docker Compose" data-class="code" data-theme="tcdm" data-lang="es" lang="es" class="code" data-marpit-pagination="22" style="--paginate:true;--footer:TCDM · Curso 2026/2027 · Docker y Docker Compose;--class:code;--theme:tcdm;--lang:es" data-marpit-pagination-total="64" data-size="16:9">
 <h1 id="las-im%C3%A1genes-de-servicio-dockerfilenamenode">Las imágenes de servicio: <code>Dockerfile.namenode</code></h1>
 <pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-dockerfile"><span class="hljs-keyword">ARG</span> BASE_IMAGE=dsevilla/hadoop-base:<span class="hljs-number">26</span>-<span class="hljs-number">27</span>
-<span class="hljs-keyword">FROM</span> ${BASE_IMAGE}
+<span class="hljs-keyword">FROM</span> --platform=$BUILDPLATFORM ${BASE_IMAGE} AS hdfs-init
+<span class="hljs-keyword">COPY</span><span class="language-bash"> hdfs-init.sh /tmp/</span>
+<span class="hljs-keyword">COPY</span><span class="language-bash"> namenode-hadoop-xml/ /tmp/namenode-hadoop-xml/</span>
+<span class="hljs-keyword">RUN</span><span class="language-bash"> sh /tmp/hdfs-init.sh</span>
 
+<span class="hljs-keyword">FROM</span> ${BASE_IMAGE}
 <span class="hljs-keyword">COPY</span><span class="language-bash"> namenode.sh /tmp/</span>
 <span class="hljs-keyword">COPY</span><span class="language-bash"> namenode-hadoop-xml/ /tmp/namenode-hadoop-xml/</span>
 <span class="hljs-keyword">RUN</span><span class="language-bash"> sh /tmp/namenode.sh &amp;&amp; \
     <span class="hljs-built_in">rm</span> -f /tmp/namenode.sh /tmp/namenode-hadoop-xml/*.xml &amp;&amp; \
     <span class="hljs-built_in">rmdir</span> /tmp/namenode-hadoop-xml</span>
+<span class="hljs-keyword">COPY</span><span class="language-bash"> --from=hdfs-init --<span class="hljs-built_in">chown</span>=hdadmin:hadoop \
+    /var/data/hdfs/namenode /var/data/hdfs/namenode</span>
 
 <span class="hljs-keyword">COPY</span><span class="language-bash"> requirements-namenode.txt install-python-environment.sh /tmp/</span>
 <span class="hljs-keyword">RUN</span><span class="language-bash"> sh /tmp/install-python-environment.sh &amp;&amp; \
@@ -485,18 +491,20 @@ apt-get clean
 </code></pre>
 <ul>
 <li><code>ARG</code> antes de <code>FROM</code> permite cambiar la imagen de partida al construir</li>
+<li>Dos etapas: <code>hdfs-init</code> usa la arquitectura del constructor (sin emulación) y de ella sólo se copia el HDFS formateado</li>
 <li>No repite <code>ENTRYPOINT</code>: hereda el <code>tini</code> de la base y sólo cambia <code>CMD</code></li>
 <li><code>Dockerfile.datanode</code> es igual, con <code>datanode.sh</code>, <code>datanode-hadoop-xml/</code> y sin entorno Python</li>
 </ul>
 <footer>TCDM · Curso 2026/2027 · Docker y Docker Compose</footer>
 </section>
 </foreignObject></svg><svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720"><section id="23" data-paginate="true" data-footer="TCDM · Curso 2026/2027 · Docker y Docker Compose" data-theme="tcdm" data-lang="es" lang="es" data-marpit-pagination="23" style="--paginate:true;--footer:TCDM · Curso 2026/2027 · Docker y Docker Compose;--theme:tcdm;--lang:es" data-marpit-pagination-total="64" data-size="16:9">
-<h1 id="qu%C3%A9-hace-namenodesh-durante-la-construcci%C3%B3n">Qué hace <code>namenode.sh</code> durante la construcción</h1>
+<h1 id="qu%C3%A9-se-hace-durante-la-construcci%C3%B3n">Qué se hace durante la construcción</h1>
 <ol>
-<li>Copia <code>core-site.xml</code>, <code>hdfs-site.xml</code>, <code>mapred-site.xml</code> y <code>yarn-site.xml</code> desde <code>namenode-hadoop-xml/</code> (que el Dockerfile ha dejado en <code>/tmp</code>) a <code>$HADOOP_CONF_DIR</code> con <code>install -m 0644 -o hdadmin -g hadoop</code>, para fijar modo y propietario</li>
+<li><code>hdfs-init.sh</code>, en la etapa <code>hdfs-init</code>, copia la configuración de <code>namenode-hadoop-xml/</code> a <code>$HADOOP_CONF_DIR</code></li>
 <li><strong>Formatea</strong> HDFS: <code>hdfs namenode -format</code> en <code>/var/data/hdfs/namenode</code></li>
-<li>Arranca un NameNode temporal y crea <code>/user/luser</code>, <code>/tmp</code>, <code>/datalake/{raw,silver,gold}</code> y <code>/warehouse</code> con sus permisos</li>
-<li>Para el NameNode y genera <code>/inicio.sh</code></li>
+<li>Arranca un NameNode temporal, crea <code>/user/luser</code>, <code>/tmp</code>, <code>/datalake/{raw,silver,gold}</code> y <code>/warehouse</code> con sus permisos y lo para</li>
+<li><code>namenode.sh</code>, en la etapa final, copia la configuración con <code>install -m 0644 -o hdadmin -g hadoop</code> y genera <code>/inicio.sh</code></li>
+<li><code>COPY --from=hdfs-init</code> trae el HDFS ya preparado</li>
 </ol>
 <blockquote>
 <p>La imagen ya contiene un HDFS recién formateado y con sus directorios</p>
@@ -514,7 +522,7 @@ apt-get clean
 <span class="hljs-built_in">set</span> -eu
 su - hdadmin -c <span class="hljs-string">&quot;... hdfs --daemon start namenode&quot;</span>
 su - hdadmin -c <span class="hljs-string">&quot;... yarn --daemon start resourcemanager&quot;</span>
-su - hdadmin -c <span class="hljs-string">&quot;... yarn --daemon start timelineserver&quot;</span>
+<span class="hljs-comment"># y, sólo con TCDM_TIMELINE_SERVER=1, el timelineserver</span>
 <span class="hljs-built_in">exec</span> <span class="hljs-built_in">tail</span> -f /dev/null       <span class="hljs-comment"># mantiene vivo el contenedor</span>
 </code></pre>
 <ul>
@@ -547,6 +555,7 @@ su - hdadmin -c <span class="hljs-string">&quot;... yarn --daemon start timeline
 <pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-text">FROM ${BASE_IMAGE}                          ✔ caché
 COPY namenode.sh, namenode-hadoop-xml/      ✔ caché (mismos ficheros)
 RUN sh /tmp/namenode.sh ...                 ✔ caché
+COPY --from=hdfs-init ...                   ✔ caché
 COPY requirements-namenode.txt ... /tmp/    ✘ cambió requirements-namenode.txt
 RUN sh /tmp/install-python-environment.sh   ✘ se repite
 EXPOSE / CMD                                ✘ se repiten (instantáneas)
@@ -597,7 +606,7 @@ EXPOSE / CMD                                ✘ se repiten (instantáneas)
 <tbody>
 <tr>
 <td><strong>Capa de escritura</strong> del contenedor</td>
-<td><code>/tmp</code>, <code>/opt/bd/hadoop/logs</code>, almacén del Timeline Server en <code>namenode</code></td>
+<td><code>/tmp</code>, <code>/opt/bd/hadoop/logs</code></td>
 <td><strong>No</strong></td>
 </tr>
 <tr>
@@ -646,7 +655,7 @@ EXPOSE / CMD                                ✘ se repiten (instantáneas)
 <h1 id="el-volumen-se-rellena-con-el-contenido-de-la-imagen">El volumen se rellena con el contenido de la imagen</h1>
 <p>Al montar por primera vez un volumen <strong>vacío</strong> donde la imagen ya tiene ficheros, Docker copia esos ficheros al volumen</p>
 <ol>
-<li>Primer <code>up</code>: <code>tcdm-26-27-namenode-data</code> no existe → se crea y recibe el HDFS formateado que dejó <code>namenode.sh</code> en la imagen</li>
+<li>Primer <code>up</code>: <code>tcdm-26-27-namenode-data</code> no existe → se crea y recibe el HDFS formateado que dejó <code>hdfs-init.sh</code> en la imagen</li>
 <li>Siguientes <code>up</code>: el volumen ya tiene datos → se monta tal cual, con todo lo que hayas guardado en HDFS</li>
 <li>Tras borrar los volúmenes (<code>clean-hdfs</code>): el próximo <code>up</code> vuelve al punto 1, un HDFS vacío como el del primer día</li>
 </ol>
@@ -764,7 +773,7 @@ docker run --<span class="hljs-built_in">rm</span> -v tcdm-26-27-datanode1-data:
 </code></pre>
 <ul>
 <li>Así varios proyectos Compose se ven entre sí: el clúster Hadoop, RustFS (S3) y, más adelante, Hive Metastore y Trino (S6) se unen a la misma red sin estar en el mismo fichero</li>
-<li><code>namenode</code> tiene además dos alias, <code>resourcemanager</code> y <code>timelineserver</code>, que son los nombres que usa <code>yarn-site.xml</code></li>
+<li><code>namenode</code> tiene además dos alias, <code>resourcemanager</code> y <code>timelineserver</code>, que son los nombres que usa <code>yarn-site.xml</code>. El Timeline Server sólo arranca con <code>TIMELINE_SERVER=1</code> y mostraría el histórico de aplicaciones</li>
 </ul>
 <footer>TCDM · Curso 2026/2027 · Docker y Docker Compose</footer>
 </section>
@@ -791,7 +800,7 @@ docker <span class="hljs-built_in">exec</span> datanode1 ping -c 2 datanode3
     <span class="hljs-attr">ports:</span>
       <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;127.0.0.1:9870:9870&quot;</span> <span class="hljs-comment"># HDFS NameNode</span>
       <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;127.0.0.1:8088:8088&quot;</span> <span class="hljs-comment"># YARN ResourceManager</span>
-      <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;127.0.0.1:8188:8188&quot;</span> <span class="hljs-comment"># YARN Timeline Server</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;127.0.0.1:8188:8188&quot;</span> <span class="hljs-comment"># YARN Timeline Server (opcional)</span>
       <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;127.0.0.1:8888:8888&quot;</span> <span class="hljs-comment"># Jupyter Lab de luser, arrancado a mano desde S2</span>
       <span class="hljs-bullet">-</span> <span class="hljs-string">&quot;127.0.0.1:4040:4040&quot;</span> <span class="hljs-comment"># Spark UI mientras haya una aplicación activa</span>
 </code></pre>
@@ -875,7 +884,7 @@ docker <span class="hljs-built_in">exec</span> datanode1 ping -c 2 datanode3
 <li><code>image</code>: imagen de partida. <code>${VAR:-valor}</code> usa la variable de entorno <code>NAMENODE_IMAGE</code> si existe y, si no, el valor por defecto</li>
 <li><code>container_name</code>: nombre fijo del contenedor. Sin él sería <code>tcdm-26-27-hadoop-namenode-1</code>; con él, <code>docker exec namenode</code> funciona</li>
 <li><code>hostname</code>: nombre del <em>host</em> dentro del contenedor (lo que ve Hadoop)</li>
-<li><code>cpus</code>, <code>mem_limit</code>: límites del contenedor, <strong>no</strong> reservas. El NameNode aloja NameNode, ResourceManager, Timeline Server y, desde S2, Jupyter y el <em>driver</em> de Spark</li>
+<li><code>cpus</code>, <code>mem_limit</code>: límites del contenedor, <strong>no</strong> reservas. El NameNode aloja NameNode, ResourceManager y, desde S2, Jupyter y el <em>driver</em> de Spark</li>
 <li>Cada DataNode: <code>cpus: 2.0</code> y <code>mem_limit: 3072m</code>, de los que YARN anuncia 2560 MB (<code>yarn-site.xml</code> de la imagen) y deja 512 MB para el DataNode, el NodeManager y el resto de procesos</li>
 </ul>
 <footer>TCDM · Curso 2026/2027 · Docker y Docker Compose</footer>
@@ -1064,7 +1073,7 @@ NAMENODE_IMAGE=prueba/otra:1 \
 <td><code>make -C entorno down</code></td>
 <td><code>down</code></td>
 <td>Volúmenes: HDFS, metadatos del Hive Metastore, objetos de S3</td>
-<td>Capa de escritura de los contenedores (<code>/tmp</code>, registros, Timeline Server)</td>
+<td>Capa de escritura de los contenedores (<code>/tmp</code>, registros)</td>
 </tr>
 <tr>
 <td><code>make -C entorno clean</code></td>
@@ -1172,7 +1181,6 @@ A /opt/bd/hadoop-3.5.0/logs/hadoop-hdadmin-namenode-namenode.log
 A /opt/bd/hadoop-3.5.0/logs/hadoop-hdadmin-resourcemanager-namenode.log
 C /tmp
 A /tmp/hadoop-hdadmin-namenode.pid
-C /var/data/yarn/timeline
 ...
 </code></pre>
 <p>(salida abreviada; <code>/opt/bd/hadoop</code> es un enlace a <code>/opt/bd/hadoop-3.5.0</code>)</p>

@@ -5,17 +5,20 @@ services:
     image: ${NAMENODE_IMAGE:-dsevilla/namenode-image:26-27}
     container_name: namenode
     hostname: namenode
+    # Con TIMELINE_SERVER=1 arranca además el Timeline Server de YARN.
+    environment:
+      TCDM_TIMELINE_SERVER: "${TIMELINE_SERVER:-0}"
     ports:
       - "127.0.0.1:9870:9870" # HDFS NameNode
       - "127.0.0.1:8088:8088" # YARN ResourceManager
-      - "127.0.0.1:8188:8188" # YARN Timeline Server
+      - "127.0.0.1:8188:8188" # YARN Timeline Server (opcional)
       - "127.0.0.1:8888:8888" # Jupyter Lab de luser, arrancado a mano desde S2
       - "127.0.0.1:4040:4040" # Spark UI mientras haya una aplicación activa
     # Límite de CPU del contenedor NameNode/ResourceManager. Es un límite,
     # no una reserva permanente de dos núcleos del equipo anfitrión.
     cpus: 2.0
     # El contenedor alojará también Jupyter y el driver de Spark en sesiones
-    # posteriores, además de NameNode, ResourceManager y Timeline Server.
+    # posteriores, además de NameNode y ResourceManager.
     mem_limit: 4096m
     # dfs.namenode.name.dir (ver namenode.sh) vive en /var/data/hdfs/namenode.
     # Sin este volumen, los metadatos HDFS quedan en la capa de escritura del
@@ -28,7 +31,7 @@ services:
       hadoop-cluster:
         aliases:
           - resourcemanager
-          # El Timeline Server corre en namenode, sin añadir otro contenedor.
+          # El Timeline Server, si se arranca, corre también en namenode.
           - timelineserver
 
   datanode1:
